@@ -1,0 +1,756 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奕演 | 设计师</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #03050a;
+            --surface: rgba(15, 18, 30, 0.7);
+            --border: rgba(255, 255, 255, 0.06);
+            --accent1: #818cf8;
+            --accent2: #c084fc;
+            --accent3: #22d3ee;
+            --accent4: #f472b6;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --glow1: rgba(129, 140, 248, 0.3);
+            --glow2: rgba(192, 132, 252, 0.25);
+            --glow3: rgba(34, 211, 238, 0.2);
+        }
+
+        body {
+            font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            cursor: default;
+        }
+
+        /* === CANVAS PARTICLE BACKGROUND === */
+        #particleCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* === CURSOR GLOW === */
+        .cursor-glow {
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle, rgba(129,140,248,0.08) 0%, rgba(192,132,252,0.04) 40%, transparent 70%);
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s;
+            will-change: left, top;
+        }
+
+        /* === INTRO OVERLAY (页面加载动画) === */
+        .intro-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: #03050a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.6s ease;
+        }
+        .intro-overlay.hidden {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .intro-logo {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, var(--accent1), var(--accent2), var(--accent3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: introPulse 1.2s ease-in-out infinite;
+        }
+        @keyframes introPulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        .intro-subtitle {
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 1rem;
+            letter-spacing: 0.3em;
+            margin-top: 12px;
+            animation: fadeUp 1s ease 0.3s both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loading-bar {
+            width: 200px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-top: 32px;
+            overflow: hidden;
+        }
+        .loading-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent3));
+            border-radius: 2px;
+            animation: loadBar 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes loadBar {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        /* === MAIN CONTENT === */
+        .main-content {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease 0.6s, transform 0.8s ease 0.6s;
+        }
+        .main-content.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* === GLASS CARD === */
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                        border-color 0.4s ease,
+                        box-shadow 0.4s ease;
+            animation: cardReveal 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+        }
+        .card:nth-child(1) { animation-delay: 0.8s; }
+        .card:nth-child(2) { animation-delay: 0.95s; }
+        .card:nth-child(3) { animation-delay: 1.1s; }
+        .card:nth-child(4) { animation-delay: 1.25s; }
+        .card:nth-child(5) { animation-delay: 1.4s; }
+
+        @keyframes cardReveal {
+            from { opacity: 0; transform: translateY(50px) scale(0.95); filter: blur(4px); }
+            to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(129, 140, 248, 0.3);
+            box-shadow: 0 20px 60px rgba(129, 140, 248, 0.08),
+                        0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        .card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%),
+                        rgba(129, 140, 248, 0.04),
+                        transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+        }
+        .card:hover::after { opacity: 1; }
+
+        /* === HERO SECTION === */
+        .hero-profile {
+            display: flex;
+            align-items: center;
+            gap: 36px;
+            flex-wrap: wrap;
+        }
+        .avatar-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 28px;
+            background: linear-gradient(135deg, var(--accent1), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 700;
+            color: #fff;
+            position: relative;
+            z-index: 1;
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .avatar-ring {
+            position: absolute;
+            inset: -6px;
+            border-radius: 34px;
+            border: 2px solid rgba(129, 140, 248, 0.3);
+            animation: ringPulse 3s ease-in-out infinite;
+        }
+        @keyframes ringPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+        .hero-info h1 {
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+        .hero-info h1 .gradient-text {
+            background: linear-gradient(135deg, var(--accent1) 0%, var(--accent2) 50%, var(--accent3) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-title {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-top: 8px;
+            letter-spacing: 0.02em;
+        }
+        .hero-tags {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .tag {
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.03);
+            transition: all 0.3s;
+            cursor: default;
+        }
+        .tag:hover {
+            border-color: var(--accent1);
+            background: rgba(129, 140, 248, 0.1);
+            transform: translateY(-2px);
+        }
+        .tag.accent { border-color: rgba(192, 132, 252, 0.4); background: rgba(192, 132, 252, 0.08); }
+
+        /* === STATS ROW === */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 16px;
+            margin-top: 32px;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 20px 12px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.04);
+            transition: all 0.3s;
+        }
+        .stat-item:hover {
+            background: rgba(129, 140, 248, 0.06);
+            border-color: rgba(129, 140, 248, 0.2);
+        }
+        .stat-num {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent1), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* === SECTION HEADERS === */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+        .section-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(129,140,248,0.15), rgba(192,132,252,0.1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            border: 1px solid rgba(129,140,248,0.2);
+        }
+        .section-label {
+            font-size: 0.75rem;
+            color: var(--accent1);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        /* === TIMELINE === */
+        .timeline-item {
+            position: relative;
+            padding-left: 28px;
+            padding-bottom: 28px;
+            border-left: 1px solid rgba(255,255,255,0.08);
+        }
+        .timeline-item:last-child { padding-bottom: 0; }
+        .timeline-dot {
+            position: absolute;
+            left: -5px;
+            top: 2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent1);
+            box-shadow: 0 0 12px var(--glow1);
+        }
+        .timeline-item h3 { font-size: 1.1rem; font-weight: 600; }
+        .timeline-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 4px 0 8px;
+        }
+        .timeline-item p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+
+        /* === PROJECT CARDS === */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+        }
+        .project-card {
+            padding: 28px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        .project-card:hover {
+            border-color: rgba(129,140,248,0.25);
+            background: rgba(129,140,248,0.04);
+            transform: translateY(-4px);
+        }
+        .project-card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .project-card p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* === SELF EVAL === */
+        .self-eval p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+
+        /* === CONTACT LINKS === */
+        .contact-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .contact-link {
+            flex: 1;
+            min-width: 140px;
+            padding: 20px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .contact-link:hover {
+            border-color: var(--accent1);
+            background: rgba(129,140,248,0.06);
+            transform: translateY(-2px);
+        }
+        .contact-icon { font-size: 1.5rem; display: block; margin-bottom: 6px; }
+
+        /* === FOOTER === */
+        .footer {
+            text-align: center;
+            margin-top: 48px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+        @media (max-width: 640px) {
+            .hero-profile { flex-direction: column; text-align: center; }
+            .hero-tags { justify-content: center; }
+            .card { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Particle Background -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Cursor Glow -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- Intro Overlay -->
+    <div class="intro-overlay" id="introOverlay">
+        <div style="text-align:center">
+            <div class="intro-logo">YIYAN</div>
+            <div class="intro-subtitle">DESIGNER</div>
+            <div class="loading-bar">
+                <div class="loading-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <!-- Hero -->
+        <div class="card hero-card">
+            <div class="hero-profile">
+                <div class="avatar-wrap">
+                    <div class="avatar">奕</div>
+                    <div class="avatar-ring"></div>
+                </div>
+                <div class="hero-info">
+                    <h1>你好，我是<br><span class="gradient-text">奕演</span></h1>
+                    <p class="hero-title">平面设计师 · 4年经验 · 专注于品牌视觉与创意设计</p>
+                    <div class="hero-tags">
+                        <span class="tag">平面设计</span>
+                        <span class="tag">广告设计</span>
+                        <span class="tag accent">电商美工</span>
+                        <span class="tag">运营助理</span>
+                        <span class="tag accent">视觉传达</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-num" data-target="4">0</div>
+                    <div class="stat-label">年经验</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" data-target="2">0</div>
+                    <div class="stat-label">工作经历</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" data-target="5">0</div>
+                    <div class="stat-label">专业技能</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-num" style="display:block;font-size:2.2rem;font-weight:900;background:linear-gradient(135deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">🎓</span>
+                    <div class="stat-label">本科学历</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">⚡</div>
+                <div>
+                    <div class="section-label">Expertise</div>
+                    <div class="section-title">专业技能</div>
+                </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px">
+                <span class="tag">Photoshop</span>
+                <span class="tag">Adobe Illustrator</span>
+                <span class="tag accent">CorelDRAW</span>
+                <span class="tag">Adobe Premiere</span>
+                <span class="tag accent">Procreate / 手绘</span>
+            </div>
+        </div>
+
+        <!-- Experience -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">💼</div>
+                <div>
+                    <div class="section-label">Career</div>
+                    <div class="section-title">工作经历</div>
+                </div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <h3>平面设计师 · 野人国际有限公司</h3>
+                <div class="timeline-meta">2018 — 2021</div>
+                <p>负责公司品牌视觉设计，包括企业画册、宣传海报、产品包装等平面设计工作。参与多个大型展会视觉方案，独立完成从创意到落地的全流程设计。</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <h3>电商美工 · 国新电子有限公司</h3>
+                <div class="timeline-meta">2021 — 2024</div>
+                <p>负责电商平台店铺整体视觉设计，包括商品主图、详情页、活动页面的设计与优化。配合运营团队完成大促活动视觉方案，有效提升店铺点击率和转化率。</p>
+            </div>
+        </div>
+
+        <!-- 期望职位 -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">🎯</div>
+                <div>
+                    <div class="section-label">Target</div>
+                    <div class="section-title">期望职位</div>
+                </div>
+            </div>
+            <div class="project-grid">
+                <div class="project-card" style="text-align:center;padding:32px 20px">
+                    <span style="font-size:2.5rem;display:block;margin-bottom:12px">🎨</span>
+                    <h3>平面设计师</h3>
+                </div>
+                <div class="project-card" style="text-align:center;padding:32px 20px">
+                    <span style="font-size:2.5rem;display:block;margin-bottom:12px">📢</span>
+                    <h3>广告设计师</h3>
+                </div>
+                <div class="project-card" style="text-align:center;padding:32px 20px">
+                    <span style="font-size:2.5rem;display:block;margin-bottom:12px">🛒</span>
+                    <h3>电商美工</h3>
+                </div>
+                <div class="project-card" style="text-align:center;padding:32px 20px">
+                    <span style="font-size:2.5rem;display:block;margin-bottom:12px">📋</span>
+                    <h3>运营助理</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- 教育背景 -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">🎓</div>
+                <div>
+                    <div class="section-label">Education</div>
+                    <div class="section-title">教育背景</div>
+                </div>
+            </div>
+            <div style="border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px;background:rgba(255,255,255,0.02)">
+                <h3 style="font-size:1.2rem;font-weight:600;margin-bottom:8px">华南商贸 · 视觉传达</h3>
+                <p style="color:#94a3b8;font-size:0.9rem;line-height:1.6">专业方向：艺术管理 · 互动媒体整合</p>
+            </div>
+        </div>
+
+        <!-- 自我评价 -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">💬</div>
+                <div>
+                    <div class="section-label">About Me</div>
+                    <div class="section-title">自我评价</div>
+                </div>
+            </div>
+            <div class="self-eval">
+                <p>4年实际设计工作经验，虽然没有完整的项目接检，但具有刻苦钻研吃苦耐劳的品质，情绪良好，明事理，身边人对我评价也颇高。</p>
+            </div>
+        </div>
+
+        <!-- Contact -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-icon">📬</div>
+                <div>
+                    <div class="section-label">Get in Touch</div>
+                    <div class="section-title">联系方式</div>
+                </div>
+            </div>
+            <div class="contact-row">
+                <a href="tel:13076704719" class="contact-link">
+                    <span class="contact-icon">📱</span> 13076704719
+                </a>
+                <a href="mailto:m13729132824@163.com" class="contact-link">
+                    <span class="contact-icon">📧</span> m13729132824@163.com
+                </a>
+            </div>
+        </div>
+
+        <footer class="footer">&copy; 2026 奕演 · Crafted with passion</footer>
+    </div>
+
+    <script>
+        // ===== CANVAS PARTICLES =====
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let mouse = { x: -1000, y: -1000 };
+        let animFrame;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * canvas.height;
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -10;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedY = Math.random() * 0.4 + 0.2;
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.hue = [129, 192, 34, 244][Math.floor(Math.random() * 4)];
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 180) {
+                    const force = (180 - dist) / 180;
+                    this.x += (dx / dist) * force * 0.8;
+                    this.y += (dy / dist) * force * 0.8;
+                }
+                if (this.y > canvas.height + 10 || this.x < -10 || this.x > canvas.width + 10) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 70%, 70%, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        const particleCount = Math.min(120, Math.floor((canvas.width * canvas.height) / 8000));
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(129, 140, 248, ${0.04 * (1 - dist / 120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            drawConnections();
+            animFrame = requestAnimationFrame(animate);
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            const glow = document.getElementById('cursorGlow');
+            glow.style.left = e.clientX + 'px';
+            glow.style.top = e.clientY + 'px';
+            glow.style.opacity = '1';
+        });
+        document.addEventListener('mouseleave', () => {
+            mouse.x = -1000;
+            mouse.y = -1000;
+            document.getElementById('cursorGlow').style.opacity = '0';
+        });
+
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--mx', x + '%');
+                card.style.setProperty('--my', y + '%');
+            });
+        });
+
+        // ===== INTRO ANIMATION =====
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('introOverlay').classList.add('hidden');
+                document.getElementById('mainContent').classList.add('visible');
+                animate();
+            }, 2000);
+        });
+
+        // ===== STAT COUNTER =====
+        const statObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const el = entry.target;
+                    const target = parseInt(el.dataset.target);
+                    let current = 0;
+                    const duration = 1500;
+                    const step = Math.max(1, Math.ceil(target / (duration / 16)));
+                    const timer = setInterval(() => {
+                        current += step;
+                        if (current >= target) {
+                            el.textContent = target;
+                            clearInterval(timer);
+                        } else {
+                            el.textContent = current;
+                        }
+                    }, 16);
+                    statObserver.unobserve(el);
+                }
+            });
+        }, { threshold: 0.5 });
+        document.querySelectorAll('.stat-num').forEach(el => statObserver.observe(el));
+    </script>
+</body>
+</html>
